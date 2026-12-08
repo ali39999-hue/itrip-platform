@@ -19,12 +19,23 @@ export default async function InquiryPage() {
 
   const t = (fa: string, en: string) => lt(locale, { fa, en, ar: en, zh: en, ru: en });
 
-  // Published products for the dropdown.
-  const products = await prisma.product.findMany({
-    where: { isPublished: true, isActive: true },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
-    select: { id: true, name: true, slug: true },
-  });
+  // Published products for the dropdown. Only fetched when the visitor is
+  // authenticated (unauthenticated users see the sign-in CTA, no product list
+  // needed). Guarded so a transient DB error degrades to an empty list rather
+  // than a 500 on the public inquiry page.
+  let products: Array<{ id: string; name: string; slug: string }> = [];
+  if (session) {
+    try {
+      products = await prisma.product.findMany({
+        where: { isPublished: true, isActive: true },
+        orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+        select: { id: true, name: true, slug: true },
+      });
+    } catch (err) {
+      console.error('[inquiry] product list fetch failed:', err);
+      products = [];
+    }
+  }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:px-6">

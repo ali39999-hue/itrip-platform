@@ -42,13 +42,30 @@ export default async function GrainHomePage() {
 
   const t = (fa: string, en: string) => lt(locale, { fa, en, ar: en, zh: en, ru: en });
 
-  // Featured / published products.
-  const products = await prisma.product.findMany({
-    where: { isPublished: true, isActive: true },
-    orderBy: [{ isFeatured: 'desc' }, { displayOrder: 'asc' }, { createdAt: 'desc' }],
-    include: { category: { select: { name: true } } },
-    take: 12,
-  });
+  // Featured / published products. Guarded so the homepage degrades to an
+  // empty product grid (no 500) when the database is unreachable / unconfigured.
+  let products: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    shortDescription: string | null;
+    mainImage: string | null;
+    isFeatured: boolean;
+    displayOrder: number;
+    createdAt: Date;
+    category: { name: string } | null;
+  }> = [];
+  try {
+    products = (await prisma.product.findMany({
+      where: { isPublished: true, isActive: true },
+      orderBy: [{ isFeatured: 'desc' }, { displayOrder: 'asc' }, { createdAt: 'desc' }],
+      include: { category: { select: { name: true } } },
+      take: 12,
+    })) as typeof products;
+  } catch (err) {
+    console.error('[grain.home] product fetch failed:', err);
+    products = [];
+  }
   const plainProducts = toPlain(products) as unknown as Array<{
     id: string;
     name: string;

@@ -32,18 +32,40 @@ export default async function PublicProductsPage() {
   const locale = await getLocale();
   const appearance = await getGrainAppearance();
 
-  const products = await prisma.product.findMany({
-    where: { isPublished: true, isActive: true },
-    orderBy: [{ displayOrder: 'asc' }, { isFeatured: 'desc' }, { createdAt: 'desc' }],
-    include: {
-      category: { select: { name: true, slug: true } },
-      _count: { select: { leads: true } },
-    },
-  });
-  const categories = (await prisma.productCategory.findMany({
-    where: { isActive: true },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
-  })) as Array<{ id: string; name: string; slug: string; description: string | null; image: string | null; isActive: boolean; displayOrder: number; productCount: number }>;
+  let products: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    shortDescription: string | null;
+    mainImage: string | null;
+    isFeatured: boolean;
+    displayOrder: number;
+    category: { name: string; slug: string } | null;
+    _count: { leads: number };
+  }> = [];
+  try {
+    products = (await prisma.product.findMany({
+      where: { isPublished: true, isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { isFeatured: 'desc' }, { createdAt: 'desc' }],
+      include: {
+        category: { select: { name: true, slug: true } },
+        _count: { select: { leads: true } },
+      },
+    })) as typeof products;
+  } catch (err) {
+    console.error('[grain.products] product fetch failed:', err);
+    products = [];
+  }
+  let categories: Array<{ id: string; name: string; slug: string; description: string | null; image: string | null; isActive: boolean; displayOrder: number; productCount: number }> = [];
+  try {
+    categories = (await prisma.productCategory.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+    })) as typeof categories;
+  } catch (err) {
+    console.error('[grain.products] category fetch failed:', err);
+    categories = [];
+  }
 
   const plainProducts = toPlain(products) as unknown as Array<{
     id: string;

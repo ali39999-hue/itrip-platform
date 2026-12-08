@@ -30,15 +30,22 @@ export default async function ProductDetailPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const product = await prisma.product.findUnique({
-    where: { slug },
-    include: {
-      category: { select: { name: true, slug: true } },
-      _count: { select: { leads: true } },
-    },
-  });
+  let product: Awaited<ReturnType<typeof prisma.product.findUnique<{ slug: string }> | Promise<unknown>>> = null;
+  try {
+    product = await prisma.product.findUnique({
+      where: { slug },
+      include: {
+        category: { select: { name: true, slug: true } },
+        _count: { select: { leads: true } },
+      },
+    });
+  } catch (err) {
+    console.error('[grain.products.detail] product fetch failed:', err);
+    product = null;
+  }
 
-  // Only show published + active products publicly; 404 otherwise.
+  // Only show published + active products publicly; 404 otherwise (including
+  // when the DB is unreachable — a transient error must not surface a 500).
   if (!product || !product.isPublished || !product.isActive) {
     notFound();
   }
