@@ -37,6 +37,14 @@ export type ERPPermission =
   | 'traveler:pii:view'
   // Content (roadmap §20 — Content Editor role)
   | 'content:manage'
+  // Showcase Catalog (Product/Lead CMS)
+  | 'product:manage'
+  | 'product:publish'
+  | 'lead:manage'
+  | 'lead:view'
+  | 'homepage:manage'
+  | 'appearance:manage'
+  | 'page:manage'
   // Specialist Child vertical (Firuzo Business) — granular per roadmap §20
   | 'business:request:review'
   | 'business:request:grant';
@@ -80,6 +88,14 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, ERPPermission[]> = {
     'content:manage',
     'business:request:review',
     'business:request:grant',
+    // Showcase Catalog
+    'product:manage',
+    'product:publish',
+    'lead:manage',
+    'lead:view',
+    'homepage:manage',
+    'appearance:manage',
+    'page:manage',
   ],
   FINANCE: [
     'booking:view',
@@ -159,5 +175,12 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, ERPPermission[]> = {
    */
   CONTENT_EDITOR: [
     'content:manage',
+    'product:manage',
+    'product:publish',
+    'lead:manage',
+    'lead:view',
+    'homepage:manage',
+    'appearance:manage',
+    'page:manage',
   ],
 };

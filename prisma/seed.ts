@@ -24,6 +24,7 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: 'admin@firuzo.com' },
     update: {
+      username: 'admin',
       passwordHash: adminPasswordHash,
       phone: '09120000000',
       role: 'SUPER_ADMIN',
@@ -32,6 +33,7 @@ async function main() {
     create: {
       id: 'clr_admin_123',
       email: 'admin@firuzo.com',
+      username: 'admin',
       phone: '09120000000',
       name: 'Firuzo Admin',
       passwordHash: adminPasswordHash,
@@ -661,6 +663,126 @@ async function main() {
     }
   }
 
+  // ── Grain / B2B showcase catalog (demo seed) ────────────────────────────
+  // Seed a few product categories and products so the public grain site
+  // has real data on a cold start. Idempotent: keyed on slug.
+  const grainCategories = [
+    { slug: 'gandom', name: 'گندم', displayOrder: 1, description: 'دانه غلات گندم' },
+    { slug: 'baedarja', name: 'جو', displayOrder: 2, description: 'دانه غلات جو' },
+    { slug: 'zor', name: 'ذرت', displayOrder: 3, description: 'دانه غلات ذرت' },
+    { slug: 'konjale', name: 'کنجاله', displayOrder: 4, description: 'محصولات کنجاله' },
+    { slug: 'dane-roogini', name: 'دانه‌های روغنی', displayOrder: 5, description: 'سویا، آفتابگردان، ارچ' },
+  ];
+  let grainCatCount = 0;
+  for (const cat of grainCategories) {
+    const existing = await prisma.productCategory.findUnique({ where: { slug: cat.slug } });
+    if (!existing) {
+      await prisma.productCategory.create({
+        data: {
+          name: cat.name,
+          slug: cat.slug,
+          description: cat.description,
+          displayOrder: cat.displayOrder,
+          isActive: true,
+        },
+      });
+      grainCatCount++;
+    }
+  }
+
+  // Load created categories by slug for FK linkage.
+  const grainCatMap = new Map<string, string>();
+  for (const cat of grainCategories) {
+    const row = await prisma.productCategory.findUnique({ where: { slug: cat.slug } });
+    if (row) grainCatMap.set(cat.slug, row.id);
+  }
+
+  const grainProducts = [
+    {
+      slug: 'gandom-beli',
+      name: 'گندم بلدی',
+      shortDescription: 'گندم بلدی با کیفیت صادراتی، مناسب برای آرد و صنایع غذایی',
+      fullDescription:
+        'گندم بلدی با رطوبت استاندارد و پروتئین مناسب برای صنایع آردسازی و غذایی. بسته‌بندی در جعبه‌های ۵۰ کیلویی و کیسه‌های فله.',
+      categoryId: grainCatMap.get('gandom') ?? null,
+      specs: JSON.stringify({ moisture: '۱۲٪', protein: '۱۱٪', origin: 'خراسان', packaging: '۵۰ کیلو', grade: 'صادراتی' }),
+      isPublished: true,
+      isActive: true,
+      isFeatured: true,
+      displayOrder: 1,
+    },
+    {
+      slug: 'gandom-farrah',
+      name: 'گندم فرای',
+      shortDescription: 'گندم فرای با کیفیت مناسب برای مصرف عمومی',
+      fullDescription: 'گندم فرای با رطوبت کنترل‌شده، مناسب برای آرد پخت و صنایع غذایی داخلی.',
+      categoryId: grainCatMap.get('gandom') ?? null,
+      specs: JSON.stringify({ moisture: '۱۳٪', protein: '۹٪', origin: 'کرمان', packaging: 'فله', grade: 'داخلی' }),
+      isPublished: true,
+      isActive: true,
+      isFeatured: false,
+      displayOrder: 2,
+    },
+    {
+      slug: 'baedarja-mah',
+      name: 'جو ماهیگیری',
+      shortDescription: 'جو با کیفیت مناسب برای صنایع خوراک دام و ماهی',
+      fullDescription: 'جو با رطوبت پایین، مناسب برای تولید خوراک دام و صنعت ماهیگیری.',
+      categoryId: grainCatMap.get('baedarja') ?? null,
+      specs: JSON.stringify({ moisture: '۱۱٪', protein: '۱۰٪', origin: 'سمنان', packaging: 'فله', grade: 'صنعتی' }),
+      isPublished: true,
+      isActive: true,
+      isFeatured: false,
+      displayOrder: 3,
+    },
+    {
+      slug: 'zor-haifi',
+      name: 'ذرت خاکی',
+      shortDescription: 'ذرت خاکی با کیفیت مناسب برای صنایع غذایی و خوراک',
+      fullDescription: 'ذرت خاکی با رطوبت استاندارد و مناسب برای خوراک دام و صنایع غذایی.',
+      categoryId: grainCatMap.get('zor') ?? null,
+      specs: JSON.stringify({ moisture: '۱۴٪', protein: '۸٪', origin: 'خراسان شمالی', packaging: '۵۰ کیلو', grade: 'صنعتی' }),
+      isPublished: true,
+      isActive: true,
+      isFeatured: true,
+      displayOrder: 4,
+    },
+    {
+      slug: 'konjale-soya',
+      name: 'کنجاله سویا',
+      shortDescription: 'کنجاله سویا با پروتئین بالا برای خوراک دام',
+      fullDescription: 'کنجاله سویا فرآوری‌شده با پروتئین بالا، مناسب برای صنایع خوراک دام و طیور.',
+      categoryId: grainCatMap.get('konjale') ?? null,
+      specs: JSON.stringify({ moisture: '۱۰٪', protein: '۴۸٪', origin: 'وارداتی', packaging: '۵۰ کیلو', grade: 'صنعتی' }),
+      isPublished: true,
+      isActive: true,
+      isFeatured: false,
+      displayOrder: 5,
+    },
+  ];
+  let grainProdCount = 0;
+  for (const prod of grainProducts) {
+    const existing = await prisma.product.findUnique({ where: { slug: prod.slug } });
+    if (!existing) {
+      await prisma.product.create({
+        data: {
+          name: prod.name,
+          slug: prod.slug,
+          shortDescription: prod.shortDescription,
+          fullDescription: prod.fullDescription,
+          specs: prod.specs,
+          categoryId: prod.categoryId,
+          isPublished: prod.isPublished,
+          isActive: prod.isActive,
+          isFeatured: prod.isFeatured,
+          displayOrder: prod.displayOrder,
+          gallery: [],
+        },
+      });
+      grainProdCount++;
+    }
+  }
+
   console.log('Seed completed successfully:', {
     admin: admin.email,
     user: user.email,
@@ -669,6 +791,8 @@ async function main() {
     permissionsCount: allPermissions.size,
     toursCount: DETAILED_TOURS.length,
     experiencesCount: Object.values(COUNTRIES).flatMap((c) => c.signatureExperiences || []).length,
+    grainCategories: grainCatCount,
+    grainProducts: grainProdCount,
   });
 }
 

@@ -697,6 +697,7 @@ export async function loginWithPassword(identifier: string, password: string) {
         OR: [
           ...phoneCandidates.map((p) => ({ phone: p })),
           { email: trimmedId.toLowerCase() },
+          { username: trimmedId.toLowerCase() },
         ],
       },
       select: {

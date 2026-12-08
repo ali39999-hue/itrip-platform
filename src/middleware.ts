@@ -139,6 +139,12 @@ export async function middleware(request: NextRequest) {
   const isAdminPath = pathname.match(/^\/(?:(?:fa|en|ar|zh|ru)\/)?admin(?:\/|$)/);
 
   if (isAdminPath) {
+    // Allow login page without authentication
+    const isAdminLogin = pathname.match(/^\/(?:(?:fa|en|ar|zh|ru)\/)?admin\/login(\/|$)/);
+    if (isAdminLogin) {
+      return withCorrelation(intlMiddleware(request));
+    }
+
     const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
     if (!secret) {
       // No secret configured — block admin access entirely

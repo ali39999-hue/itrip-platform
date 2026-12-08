@@ -26,6 +26,11 @@ export const SITE_CONTENT_KEYS = [
   'services.visa',
   'services.cip',
   'services.insurance',
+  // Grain / B2B trading vertical
+  'grain.hero',
+  'grain.about',
+  'grain.contact',
+  'grain.appearance',
 ] as const;
 export type SiteContentKey = (typeof SITE_CONTENT_KEYS)[number];
 
@@ -261,6 +266,55 @@ export const insurancePlanContentSchema = z
 
 export const insurancePlansSchema = z.array(insurancePlanContentSchema).min(1).max(50);
 
+// ── Grain / B2B trading vertical ────────────────────────────────────────
+
+export const grainHeroSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    subtitle: z.string().trim().max(600).optional(),
+    imageUrl: z.string().trim().max(500).optional().or(z.literal('')),
+    ctaLabel: z.string().trim().max(80).optional(),
+    ctaHref: z.string().trim().min(1).max(200).optional(),
+    badge: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+export const grainAboutSchema = z
+  .object({
+    title: z.string().trim().max(160).optional(),
+    companyIntro: z.string().trim().max(3000).optional(),
+    history: z.string().trim().max(3000).optional(),
+    mission: z.string().trim().max(1500).optional(),
+    values: z.array(z.string().trim().max(300)).min(0).max(12).optional(),
+    images: z.array(z.string().trim().max(500)).min(0).max(8).optional(),
+  })
+  .strict();
+
+export const grainContactSchema = z
+  .object({
+    phone: z.string().trim().max(40).optional(),
+    email: z.string().trim().max(200).optional(),
+    address: z.string().trim().max(400).optional(),
+    hours: z.string().trim().max(200).optional(),
+    telegram: z.string().trim().max(100).optional(),
+    instagram: z.string().trim().max(100).optional(),
+    whatsapp: z.string().trim().max(100).optional(),
+  })
+  .strict();
+
+export const grainAppearanceSchema = z
+  .object({
+    primaryColor: z.string().trim().max(20).optional(),
+    accentColor: z.string().trim().max(20).optional(),
+    bannerImage: z.string().trim().max(500).optional().or(z.literal('')),
+    heroImage: z.string().trim().max(500).optional().or(z.literal('')),
+    showProductsOnHome: z.boolean().optional(),
+    showFeatured: z.boolean().optional(),
+    showAboutSection: z.boolean().optional(),
+    showContactSection: z.boolean().optional(),
+  })
+  .strict();
+
 export const SITE_CONTENT_SCHEMAS: Record<SiteContentKey, z.ZodTypeAny> = {
   'home.hero': heroSchema,
   'home.promos': promosSchema,
@@ -277,9 +331,17 @@ export const SITE_CONTENT_SCHEMAS: Record<SiteContentKey, z.ZodTypeAny> = {
   'services.visa': visasSchema,
   'services.cip': cipAirportsSchema,
   'services.insurance': insurancePlansSchema,
+  'grain.hero': grainHeroSchema,
+  'grain.about': grainAboutSchema,
+  'grain.contact': grainContactSchema,
+  'grain.appearance': grainAppearanceSchema,
 };
 
 export type HeroOverride = z.infer<typeof heroSchema>;
+export type GrainHeroOverride = z.infer<typeof grainHeroSchema>;
+export type GrainAboutOverride = z.infer<typeof grainAboutSchema>;
+export type GrainContactOverride = z.infer<typeof grainContactSchema>;
+export type GrainAppearanceOverride = z.infer<typeof grainAppearanceSchema>;
 export type PromoBannerOverride = z.infer<typeof promoBannerSchema>;
 export type PopularRouteOverride = z.infer<typeof popularRouteSchema>;
 export type FaqItemOverride = z.infer<typeof faqItemSchema>;

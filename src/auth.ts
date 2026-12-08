@@ -770,6 +770,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 OR: [
                   ...phoneCandidates.map((p) => ({ phone: p })),
                   { email: identifier },
+                  // Password login may use the dedicated lowercase username
+                  // handle (e.g. the seeded `admin` account) — never a privilege
+                  // source, only an identity lookup.
+                  { username: identifier },
                 ],
               },
             });

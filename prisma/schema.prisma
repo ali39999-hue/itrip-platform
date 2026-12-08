@@ -50,6 +50,10 @@ model User {
   pushSubscriptions       PushSubscription[]
   behaviorEvents          BehaviorEvent[]
   supportTickets          SupportTicket[]
+  productsCreated         Product[] @relation("ProductCreator")
+  productsUpdated         Product[] @relation("ProductUpdater")
+  leadsReviewed           Lead[] @relation("LeadReviewer")
+  leadNotes               LeadNote[] @relation("LeadNoteAuthor")
 }
 
 // Firuzo AI assistant (دستیار هوشمند) — persisted chat threads per user
@@ -1923,4 +1927,99 @@ model BusinessContentRevision {
   page BusinessContentPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@index([pageId, createdAt])
+}
+
+// ==================== 8. Public Showcase Catalog (Product/Lead CMS) ====================
+// Modelle für den öffentlichen Produkt-/Dienstleistungs-Showcase (nicht Reise).
+// Alle Inhalte werden über das ERP verwaltet und öffentlich nur "veröffentlichte" Daten.
+
+/// Kategorie für Produkte/Dienstleistungen (z.B. "Gandum", "Baedarja", "Düngemittel").
+model ProductCategory {
+  id          String   @id @default(cuid())
+  name        String   // z.B. "Gandum", "Baedarja", "Düngemittel"
+  slug        String   @unique
+  description String?
+  image       String?  // URL or path
+  isActive    Boolean  @default(true)
+  displayOrder Int     @default(0)
+  productCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@index([isActive])
+  @@index([displayOrder])
+}
+
+/// Produkt/Dienstleistung für die öffentliche Vitrine.
+model Product {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  shortDescription String?  @db.Text
+  fullDescription  String?  @db.Text
+  price           Int?     // Preis in Toman (null = "Preis auf Anfrage")
+  oldPrice        Int?     // alter Preis für Rabatt-Anzeige
+  currency        String   @default("TOMAN")
+  mainImage       String?  // Hauptbild
+  gallery         String[] @default([]) // Bild-URLs
+  categoryId      String?
+  category        ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  isPublished     Boolean  @default(false)
+  isActive        Boolean  @default(true) // Lager/aktiv
+  isFeatured      Boolean  @default(false) // Abzeichen "empfohlen"
+  displayOrder    Int      @default(0)
+  stock           Int?     // Lagerbestand (null = unbegrenzt)
+  specs           Json?    // Grain attributes (moisture, protein, origin, packaging, grade) — free-form JSON
+  createdById     String?
+  updatedById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy User? @relation("ProductCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("ProductUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  leads Lead[] @relation("ProductLeads")
+
+  @@index([isPublished, isActive])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([displayOrder])
+}
+
+/// Kundenanfrage aus dem öffentlichen Kontaktformular (Lead/CRM).
+model Lead {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String
+  productId      String?
+  product        Product? @relation("ProductLeads", fields: [productId], references: [id], onDelete: SetNull)
+  companyName    String?  // optional corporate customer name
+  subject        String?  // inquiry subject/topic
+  description    String?  @db.Text
+  status         String   @default("NEW") // NEW, IN_PROGRESS, CALLED, COMPLETED, CANCELLED
+  notes          String?  @db.Text // interne Notizen (nicht öffentlich)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  reviewedAt     DateTime?
+  reviewedById   String?
+  reviewedBy     User? @relation("LeadReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([phone])
+  @@index([createdAt])
+  @@index([productId])
+}
+
+/// Interne Notizen zu einem Lead (CRM).
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
 }
