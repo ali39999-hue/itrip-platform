@@ -163,7 +163,7 @@ export async function listLeadsAdminAction(statusFilter?: string): Promise<Admin
         status: true,
         createdAt: true,
         product: { select: { name: true } },
-        _count: { select: { notes: true } },
+        _count: { select: { leadNotes: true } },
       },
     });
     return toPlain(rows).map((r: Record<string, unknown>) => ({
@@ -175,7 +175,7 @@ export async function listLeadsAdminAction(statusFilter?: string): Promise<Admin
       status: String(r.status),
       createdAt: (r.createdAt as Date).toISOString(),
       productName: ((r.product as { name: string } | null)?.name ?? null) as string | null,
-      notesCount: ((r._count as { notes: number }).notes ?? 0) as number,
+      notesCount: ((r._count as { leadNotes: number }).leadNotes ?? 0) as number,
     }));
   } catch (err) {
     if (err instanceof Error && (err.message === 'Unauthorized' || err.message.startsWith('Forbidden'))) {
@@ -208,11 +208,11 @@ export async function getLeadDetailAction(leadId: string): Promise<AdminLeadDeta
         createdAt: true,
         reviewedAt: true,
         product: { select: { name: true, slug: true } },
-        notes: {
+        leadNotes: {
           select: { id: true, content: true, createdAt: true, author: { select: { name: true } } },
           orderBy: { createdAt: 'desc' },
         },
-        _count: { select: { notes: true } },
+        _count: { select: { leadNotes: true } },
       },
     });
     if (!lead) return null;
@@ -226,10 +226,10 @@ export async function getLeadDetailAction(leadId: string): Promise<AdminLeadDeta
       status: plain.status as string,
       createdAt: (plain.createdAt as Date).toISOString(),
       productName: ((plain.product as { name: string } | null)?.name ?? null) as string | null,
-      notesCount: ((plain._count as { notes: number }).notes ?? 0),
+      notesCount: ((plain._count as { leadNotes: number }).leadNotes ?? 0),
       description: plain.description as string | null,
       reviewedAt: plain.reviewedAt ? (plain.reviewedAt as Date).toISOString() : null,
-      notes: (plain.notes as Array<Record<string, unknown>>).map((n) => ({
+      notes: (plain.leadNotes as Array<Record<string, unknown>>).map((n) => ({
         id: n.id as string,
         content: n.content as string,
         authorName: ((n.author as { name?: string } | null)?.name ?? null),

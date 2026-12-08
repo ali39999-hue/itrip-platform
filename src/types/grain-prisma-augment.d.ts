@@ -74,6 +74,7 @@ export interface GrainLead {
   reviewedAt: Date | null;
   reviewedById: string | null;
   reviewedBy: unknown | null;
+  leadNotes: GrainLeadNote[];
 }
 
 export interface GrainLeadNote {

@@ -2004,6 +2004,7 @@ model Lead {
   reviewedAt     DateTime?
   reviewedById   String?
   reviewedBy     User? @relation("LeadReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  leadNotes      LeadNote[] @relation("LeadNotes")
 
   @@index([status])
   @@index([phone])
@@ -2015,9 +2016,9 @@ model Lead {
 model LeadNote {
   id        String   @id @default(cuid())
   leadId    String
-  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead      Lead     @relation("LeadNotes", fields: [leadId], references: [id], onDelete: Cascade)
   authorId  String?
-  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  author    User?    @relation("LeadNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   content   String   @db.Text
   createdAt DateTime @default(now())
 
