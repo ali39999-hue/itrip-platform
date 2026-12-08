@@ -42,10 +42,10 @@ test-results/
 screenshots/
 snapshots/
 
-# ── Dev-only scripts ──
-scripts/
-# prebuild hook (package.json "prebuild") requires this file on Vercel
-!scripts/auto-setup.mjs
+# ── Scripts ──
+# Vercel's prebuild hook (package.json "prebuild": node scripts/auto-setup.mjs)
+# needs the auto-setup script at build time, so scripts/ is NOT ignored.
+# (Heavy E2E/dev scan scripts are harmless to upload; only auto-setup is load-bearing.)
 
 # ── Temp files ──
 .tmp*/
