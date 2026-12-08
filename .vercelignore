@@ -44,6 +44,8 @@ snapshots/
 
 # ── Dev-only scripts ──
 scripts/
+# prebuild hook (package.json "prebuild") requires this file on Vercel
+!scripts/auto-setup.mjs
 
 # ── Temp files ──
 .tmp*/
